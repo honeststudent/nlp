@@ -12,26 +12,22 @@ from nltk.tokenize import word_tokenize
 from nltk.corpus import stopwords
 import nltk
 
-nltk.download('punkt',                       quiet=True)
-nltk.download('punkt_tab',                   quiet=True)
-nltk.download('stopwords',                   quiet=True)
-nltk.download('wordnet',                     quiet=True)
-nltk.download('averaged_perceptron_tagger',  quiet=True)
+nltk.download('punkt',                          quiet=True)
+nltk.download('punkt_tab',                      quiet=True)
+nltk.download('stopwords',                      quiet=True)
+nltk.download('wordnet',                        quiet=True)
+nltk.download('averaged_perceptron_tagger',     quiet=True)
 nltk.download('averaged_perceptron_tagger_eng', quiet=True)
 
 # ── Dataset ───────────────────────────────────────────────────────────────────
 texts = [
-    "Machine Learning is AMAZING! Check out this article: http://example.com #AI #ML",
-    "Natural Language Processing helps computers understand human language. Email: info@example.com",
-    "Deep learning uses neural networks with MULTIPLE layers... It's revolutionary!!!",
-    "Data Science combines statistics, programming & domain knowledge for insights.",
-    "Python is the most popular language for AI development. Visit www.python.org",
-    "The artificial intelligence revolution is transforming industries worldwide!",
-    "Neural networks learn patterns from data through backpropagation algorithms.",
-    "Big Data analytics requires distributed computing frameworks like Hadoop."
+    "Machine Learning is AMAZING! Check http://example.com #ML",
+    "Natural Language Processing helps computers understand language.",
+    "Deep learning uses neural networks with multiple layers!!!",
+    "Python is popular for AI and data science. Visit www.python.org",
 ]
 
-labels = ['ML', 'NLP', 'DL', 'DS', 'Programming', 'AI', 'DL', 'BigData']
+labels = ['ML', 'NLP', 'DL', 'AI']
 
 print(f"Total documents : {len(texts)}")
 print(f"Unique labels   : {set(labels)}\n")
@@ -43,7 +39,7 @@ print("1. TEXT CLEANING")
 print("=" * 60)
 
 def clean_text(text):
-    text = text.lower()                            # lowercase
+    text = text.lower()
     text = re.sub(r'http\S+|www\.\S+', '', text)  # remove URLs
     text = re.sub(r'\S+@\S+', '', text)            # remove emails
     text = re.sub(r'[@#]\w+', '', text)            # remove mentions/hashtags
@@ -53,8 +49,8 @@ def clean_text(text):
 
 cleaned_texts = [clean_text(t) for t in texts]
 
-print("\nSample — Before vs After Cleaning:")
-for i in range(3):
+print("\nBefore vs After Cleaning:")
+for i in range(len(texts)):
     print(f"\nDoc {i+1}:")
     print(f"  Before : {texts[i]}")
     print(f"  After  : {cleaned_texts[i]}")
@@ -68,7 +64,6 @@ print("=" * 60)
 lemmatizer = WordNetLemmatizer()
 
 def get_wordnet_pos(word):
-    """Map POS tag to WordNet POS for better lemmatization."""
     from nltk.corpus import wordnet
     tag = nltk.pos_tag([word])[0][1][0].upper()
     tag_map = {'J': wordnet.ADJ, 'N': wordnet.NOUN,
@@ -81,9 +76,9 @@ def lemmatize_text(text):
 
 lemmatized_texts = [lemmatize_text(t) for t in cleaned_texts]
 
-print("\nSample — After Lemmatization:")
-for i in range(3):
-    print(f"  Doc {i+1}: {lemmatized_texts[i]}")
+print("\nAfter Lemmatization:")
+for i, t in enumerate(lemmatized_texts):
+    print(f"  Doc {i+1}: {t}")
 
 
 # ── 3. STOP WORD REMOVAL ──────────────────────────────────────────────────────
@@ -98,9 +93,9 @@ def remove_stopwords(text):
 
 final_texts = [remove_stopwords(t) for t in lemmatized_texts]
 
-print("\nSample — After Stop Word Removal:")
-for i in range(3):
-    print(f"  Doc {i+1}: {final_texts[i]}")
+print("\nAfter Stop Word Removal:")
+for i, t in enumerate(final_texts):
+    print(f"  Doc {i+1}: {t}")
 
 
 # ── 4. LABEL ENCODING ─────────────────────────────────────────────────────────
@@ -115,7 +110,7 @@ print("\nLabel Mapping:")
 for orig, enc in zip(le.classes_, range(len(le.classes_))):
     print(f"  {orig:15s} -> {enc}")
 
-print("\nEncoded labels for documents:")
+print("\nEncoded labels:")
 for orig, enc in zip(labels, encoded_labels):
     print(f"  {orig:15s} -> {enc}")
 
@@ -125,7 +120,7 @@ print("\n" + "=" * 60)
 print("5. TF-IDF REPRESENTATION")
 print("=" * 60)
 
-tfidf = TfidfVectorizer(max_features=20)
+tfidf = TfidfVectorizer(max_features=15)
 tfidf_matrix = tfidf.fit_transform(final_texts)
 feature_names = tfidf.get_feature_names_out()
 
@@ -139,20 +134,19 @@ print(f"\nMatrix shape : {tfidf_matrix.shape}")
 print("\nTF-IDF Matrix:")
 print(tfidf_df.to_string())
 
-print("\nTop 5 terms per document:")
+print("\nTop 3 terms per document:")
 for i, row in tfidf_df.iterrows():
-    top5 = row.nlargest(5)
-    print(f"  {i}: {list(top5.index)}")
+    print(f"  {i}: {list(row.nlargest(3).index)}")
 
 
 # ── Summary CSV ───────────────────────────────────────────────────────────────
 output_df = pd.DataFrame({
-    'original':         texts,
-    'cleaned':          cleaned_texts,
-    'lemmatized':       lemmatized_texts,
-    'final':            final_texts,
-    'label':            labels,
-    'encoded_label':    encoded_labels
+    'original':      texts,
+    'cleaned':       cleaned_texts,
+    'lemmatized':    lemmatized_texts,
+    'final':         final_texts,
+    'label':         labels,
+    'encoded_label': encoded_labels
 })
 output_df.to_csv('preprocessed_texts.csv', index=False)
 print("\nSaved: preprocessed_texts.csv")
